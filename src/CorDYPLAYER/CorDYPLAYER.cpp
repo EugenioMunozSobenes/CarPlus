@@ -31,11 +31,11 @@ void CorDYPLAYER::sayTheRollInclination(float angle)
 {
     int i = 0;
     char buf[6];
-    angle= abs(angle);
+    angle = abs(angle);
     voicesBuffer[i++] = _VOICE_ROLL_INCLINATOR; // Inclinación roll
     dtostrf(abs(angle), 2, 0, buf);
-    if(angle<10)
-        buf[0]='0';
+    if (angle < 10)
+        buf[0] = '0';
     voicesBuffer[i++] = buf;
     voicesBuffer[i++] = _VOICE_GRADES; // grados
     sendToDYPLAYER(i);
@@ -43,24 +43,28 @@ void CorDYPLAYER::sayTheRollInclination(float angle)
 void CorDYPLAYER::sayThePitchInclination(float angle)
 {
     int i = 0;
-    char buf[6];    
-    angle= abs(angle);
+    char buf[6];
+    angle = abs(angle);
     voicesBuffer[i++] = _VOICE_PITCH_INCLINATOR; // Inclinación pitch
     dtostrf(abs(angle), 2, 0, buf);
-     if(angle<10)
-        buf[0]='0';
+    if (angle < 10)
+        buf[0] = '0';
     voicesBuffer[i++] = buf;
     voicesBuffer[i++] = _VOICE_GRADES; // grados
     sendToDYPLAYER(i);
 }
 void CorDYPLAYER::sayTheCurrentTime(uint8_t hour, uint8_t minute)
-{ 
+{
     int i = 0;
     char buf[6];
     dtostrf(hour, 2, 0, buf);
+    if (hour < 10)
+        buf[0] = '0';
     voicesBuffer[i++] = buf;
     voicesBuffer[i++] = _VOICE_HOUR; // hora
     dtostrf(minute, 2, 0, buf);
+    if (hour < 10)
+        buf[0] = '0';
     voicesBuffer[i++] = buf;
     voicesBuffer[i++] = _VOICE_MINUTES; // minutos
     sendToDYPLAYER(i);
@@ -82,17 +86,17 @@ void CorDYPLAYER::sayThePressure(float pressure)
 {
 }
 void CorDYPLAYER::sendToDYPLAYER(int numberOfWords)
-{ 
+{
     int size = 8;
     char *sounds[size];
-    //std::unique_ptr<char[]> sounds(new char[size]);
+    // std::unique_ptr<char[]> sounds(new char[size]);
     if (player.checkPlayState() != DY::PlayState::Playing)
     {
         for (int i = 0; i < numberOfWords; i++)
         {
             sounds[i] = (char *)malloc(sizeof(char) * (2 + 1)); // two chars +  'end' char
             strcpy(sounds[i], voicesBuffer[i].c_str());
-            //sounds[i] = (char)voicesBuffer[i].c_str();
+            // sounds[i] = (char)voicesBuffer[i].c_str();
         }
         player.combinationPlay(sounds, numberOfWords);
         for (int i = 0; i < numberOfWords; i++)

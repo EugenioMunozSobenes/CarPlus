@@ -12,6 +12,9 @@
 #include "CorDS3231.h"
 #include "CorU8G2/CorU8G2.h"
 #include "RTClib.h"
+#include "uEEPROMLib.h"
+
+uEEPROMLib eeprom(0x57);
 
 CorDS3231::CorDS3231(CorU8G2 *pantalla) : oled(*pantalla)
 {
@@ -20,7 +23,7 @@ CorDS3231::CorDS3231(CorU8G2 *pantalla) : oled(*pantalla)
 bool CorDS3231::begin(TwoWire *wireInstance)
 {
     return rtc.begin(wireInstance);
-} 
+}
 void CorDS3231::welcome(void)
 {
     oled.u8g2.clearBuffer();
@@ -44,17 +47,18 @@ void CorDS3231::showClock(void)
     oled.u8g2.clearBuffer();
     oled.u8g2.setFontMode(1);                   // Transparent
     oled.u8g2.setFont(u8g2_font_logisoso24_tf); // alternative font:  oled.u8g2_font_10x20_mf
-    oled.displayCenterText(oled.lcdData.xPos100/3-1, oled.lcdData.yPos50, ":");
-    oled.displayCenterText(oled.lcdData.xPos100*2/3+1, oled.lcdData.yPos50, ":");
+    oled.displayCenterText(oled.lcdData.xPos100 / 3 - 1, oled.lcdData.yPos50, ":");
+    oled.displayCenterText(oled.lcdData.xPos100 * 2 / 3 + 1, oled.lcdData.yPos50, ":");
     // hour,minutes,soconds:
-    oled.displayCenterText(oled.lcdData.xPos25-8, oled.lcdData.yPos50, String(data.hour()));
+    oled.displayCenterText(oled.lcdData.xPos25 - 8, oled.lcdData.yPos50, String(data.hour()));
     oled.displayCenterText(oled.lcdData.xPos50, oled.lcdData.yPos50, String(data.minute()));
-    oled.displayCenterText(oled.lcdData.xPos75+8, oled.lcdData.yPos50, String(data.second()));
+    oled.displayCenterText(oled.lcdData.xPos75 + 8, oled.lcdData.yPos50, String(data.second()));
 
     // date:
     oled.u8g2.setFont(u8g2_font_6x13_mn);
     oled.displayCenterText(oled.lcdData.xPos50, oled.lcdData.yPos75, String(data.day()) + " / " + String(data.month()) + " / " + String(data.year()));
-    if(_isConfig){
+    if (_isConfig)
+    {
         showAttributeConfig();
     }
     oled.u8g2.sendBuffer();
@@ -66,31 +70,55 @@ void CorDS3231::add(uint16_t inc)
     switch (_attrSelected)
     {
     case _HOUR:
-        val =data.hour() + inc;
-        if(inc>0 && val==24){val=0;}
-        if(inc<0 && val==-1){val=24;}
+        val = data.hour() + inc;
+        if (inc > 0 && val == 24)
+        {
+            val = 0;
+        }
+        if (inc < 0 && val == -1)
+        {
+            val = 24;
+        }
         dat = DateTime(data.year(), data.month(), data.day(), val, data.minute(), data.second());
         break;
     case _MINUTE:
         val = data.minute() + inc;
-        if(inc>0 && val==60){val=0;}
-        if(inc<0 && val==-1){val=59;}
+        if (inc > 0 && val == 60)
+        {
+            val = 0;
+        }
+        if (inc < 0 && val == -1)
+        {
+            val = 59;
+        }
         dat = DateTime(data.year(), data.month(), data.day(), data.hour(), val, data.second());
         break;
-    case _DAY :
-        val=data.day() + inc;
-        if(inc>0 && val==32){val=1;}
-        if(inc<0 && val==0){val=0;}
+    case _DAY:
+        val = data.day() + inc;
+        if (inc > 0 && val == 32)
+        {
+            val = 1;
+        }
+        if (inc < 0 && val == 0)
+        {
+            val = 0;
+        }
         dat = DateTime(data.year(), data.month(), val, data.hour(), data.minute(), data.second());
         break;
-    case _MONTH :
-        val= data.month() + inc;
-        if(inc>0 && val==13){val=1;}
-        if(inc<0 && val==0){val=12;}        
-        dat = DateTime(data.year(),val, data.day(), data.hour(), data.minute(), data.second());
+    case _MONTH:
+        val = data.month() + inc;
+        if (inc > 0 && val == 13)
+        {
+            val = 1;
+        }
+        if (inc < 0 && val == 0)
+        {
+            val = 12;
+        }
+        dat = DateTime(data.year(), val, data.day(), data.hour(), data.minute(), data.second());
         break;
-    case _YEAR :
-        val=data.year() + inc;
+    case _YEAR:
+        val = data.year() + inc;
         dat = DateTime(val, data.month(), data.day(), data.hour(), data.minute(), data.second());
         break;
     default:
@@ -110,33 +138,33 @@ void CorDS3231::showAttributeConfig()
     switch (_attrSelected)
     {
     case _HOUR:
-       x = 1;
+        x = 1;
         y = 2;
-        w = oled.lcdData.xPos100*1/3-4;
+        w = oled.lcdData.xPos100 * 1 / 3 - 4;
         h = oled.lcdData.yPos50 + 2;
         break;
     case _MINUTE:
-        x = oled.lcdData.xPos100*1/3+2;
+        x = oled.lcdData.xPos100 * 1 / 3 + 2;
         y = 2;
-        w = oled.lcdData.xPos100*1/3-3;
+        w = oled.lcdData.xPos100 * 1 / 3 - 3;
         h = oled.lcdData.yPos50 + 2;
         break;
     case _DAY:
         x = oled.lcdData.xPos25 - 12;
         y = oled.lcdData.yPos50 + 2;
-        w = 10*2;
+        w = 10 * 2;
         h = 18;
         break;
     case _MONTH:
         x = oled.lcdData.xPos50 - 14;
-        y = oled.lcdData.yPos50 +2;
-        w = 10*2-4;
+        y = oled.lcdData.yPos50 + 2;
+        w = 10 * 2 - 4;
         h = 18;
         break;
     case _YEAR:
         x = oled.lcdData.xPos50 + 12;
         y = oled.lcdData.yPos50 + 2;
-        w = 10*4-4;
+        w = 10 * 4 - 4;
         h = 18;
         break;
     default:
@@ -153,19 +181,29 @@ void CorDS3231::selectNextAttribute()
     switch (_attrSelected)
     {
     case _HOUR:
-       _attrSelected=_MINUTE;
+        _attrSelected = _MINUTE;
         break;
-     case _MINUTE:
-        _attrSelected=_DAY;
+    case _MINUTE:
+        _attrSelected = _DAY;
         break;
-     case _DAY:
-        _attrSelected=_MONTH;
+    case _DAY:
+        _attrSelected = _MONTH;
         break;
     case _MONTH:
-        _attrSelected=_YEAR;
+        _attrSelected = _YEAR;
         break;
     case _YEAR:
-        _attrSelected=_HOUR;
+        _attrSelected = _HOUR;
         break;
     }
+}
+bool CorDS3231::setEEPROM(int address, int value)
+{
+    return !eeprom.eeprom_write(address, value) ? false : true;
+}
+int CorDS3231::getEEPROM(int address)
+{
+    int ret;
+    eeprom.eeprom_read(address, &ret);
+    return ret;
 }
