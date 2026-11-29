@@ -72,16 +72,41 @@ void startMessage()
    delay(4000);
 }
 
+/*==============================================*/
+/* lists the I2C devices found on a bus (debug) */
+/*==============================================*/
+void scanI2C(TwoWire &bus, const char *name)
+{
+   Serial.printf("Escaneando %s:", name);
+   uint8_t found = 0;
+   for (uint8_t addr = 1; addr < 127; addr++)
+   {
+      bus.beginTransmission(addr);
+      if (bus.endTransmission() == 0)
+      {
+         Serial.printf(" 0x%02X", addr);
+         found++;
+      }
+   }
+   Serial.println(found ? "" : " ningun dispositivo");
+}
+
 /*================*/
 /*    setup       */
 /*================*/
 void setup(void)
 {
    // Add menu page to menu and set it as current
-   
+
    Serial.begin(115200);
-   Wire.begin(_SDA, _SCL);          //(SDA,SCL)
-   WireI2C_B.begin(26, 27, 400000); //(SDA=D26,SCL=D27)
+   Serial.println(F("CarPlus compilado " __DATE__ " " __TIME__));
+   Wire.begin(_SDA, _SCL, 100000);  //(SDA=D15,SCL=D4) AM2320 admite max 100 kHz
+   WireI2C_B.begin(26, 27, 100000); //(SDA=D26,SCL=D27)
+
+   // Esperado en Wire: MPU6050 0x68, BMP280 0x76/0x77 (AM2320 0x5C duerme y puede no aparecer)
+   // Esperado en WireI2C_B: DS3231 0x68, EEPROM AT24C32 0x57
+   scanI2C(Wire, "Wire (D15/D4)");
+   scanI2C(WireI2C_B, "WireI2C_B (D26/D27)");
 
    /*===========================*/
    /* initiates sensor services */

@@ -32,15 +32,18 @@ uint8_t AM2320::startConvert()
 {
   State = 1;
   // Wake
+  // Wake (the sensor NACKs this, it is expected)
   communication->beginTransmission(AM2320_address);
   communication->endTransmission();
+  delay(2); // the sensor needs 800us..3ms to wake up before accepting the request
   // Send request for read 4 bytes
   communication->beginTransmission(AM2320_address);
   communication->write(0x03); // request
   communication->write(0x00); // from 0 address
   communication->write(0x04); // 4 bytes for read
-  State = communication->endTransmission(1);
-  return State;	
+  // Any I2C error (on ESP32 a NACK returns 2, the same code as CRC fail) -> offline
+  State = (communication->endTransmission(1) == 0) ? 0 : 1;
+  return State;
 }
 
 uint8_t AM2320::getData()
@@ -52,8 +55,16 @@ uint16_t crc_temp;
   State = 2;
   for (i = 0; i < 8; i++) buf[i] = 0x00; 
   // Read data (8 byte = (2 Header)+(2 Hum)+(2 Temp)+(2 CRC16))
-  communication->requestFrom(AM2320_address, 8); 
-  for (i = 0; i < 8; i++) buf[i] = communication->read();
+  uint8_t received = communication->requestFrom(AM2320_address, 8);
+  for (i = 0; i < 8 && communication->available(); i++) buf[i] = communication->read();
+  // Header must be: function 0x03, 4 bytes of data
+  if (received != 8 || buf[0] != 0x03 || buf[1] != 0x04)
+  {
+    Serial.printf("AM2320 recibidos=%u:", received);
+    for (i = 0; i < 8; i++) Serial.printf(" %02X", buf[i]);
+    Serial.println();
+    return State;
+  }
   // Check CRC16
   crc_temp = buf[7] << 8;
   crc_temp += buf[6];
@@ -71,6 +82,6 @@ uint16_t crc_temp;
 uint8_t AM2320::Read()
 {
   if (startConvert() != 0) return State;
-  delay(2); // delay 2 ms
+  delay(3); // datasheet: wait at least 1.5 ms before reading
   return getData();
 }

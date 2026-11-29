@@ -19,9 +19,6 @@
 #include <Wire.h>
 #endif
 
-#define _SDA 32 /* GPIO15 */
-#define _SCL 35 /* GPIO04 */
-
 typedef struct
 {
   int8_t activeScreen = 0; //_LEN_SCREEN;  // vista que inicia
