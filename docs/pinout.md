@@ -12,7 +12,7 @@ Este documento describe las conexiones de pines identificadas en el código fuen
 - `src/CorMeteorology/CorMeteorology.h`
 - `src/CorDYPLAYER/CorDYPLAYER.h`, `src/CorDYPLAYER/CorDYPLAYER.cpp`
 
-> **Nota:** Donde el código no fija explícitamente un pin (por ejemplo, UART2 por defecto), se indica como *valor por defecto de plataforma* y debe validarse contra el hardware real.
+> **Nota:** Donde el código no fija explícitamente un pin, se indica como *valor por defecto de plataforma* y debe validarse contra el hardware real. Los valores por defecto cambian entre versiones del core Arduino-ESP32 (ver sección 7).
 
 ## 2. Controlador principal
 
@@ -20,7 +20,7 @@ Este documento describe las conexiones de pines identificadas en el código fuen
 |---|---|
 | Placa PlatformIO | `esp32doit-devkit-v1` |
 | Plataforma | `espressif32` |
-| Framework | Arduino |
+| Framework | Arduino (core Arduino-ESP32 3.x) |
 | MCU | ESP32-WROOM-32 (DOIT DevKit V1) |
 | Velocidad monitor serie | 115200 baudios |
 
@@ -34,40 +34,43 @@ Este documento describe las conexiones de pines identificadas en el código fuen
 | 12 | `buttonMenuConfigure` / `D12` | Entrada digital | Botón configurar | Pulsador | `ezButton(12)`, pulsación larga activa config. |
 | 13 | `buttonMenuMinus` / `D13` | Entrada digital | Botón menos | Pulsador | `ezButton(13)`. |
 | 15 | `_SDA` / `D15` | I2C SDA | Bus I2C A - datos | MPU6050, BMP280, AM2320 | `Wire.begin(15, 4)`. |
-| 16 | RX2 (por defecto) | UART RX | Recepción serie audio | DYPlayer | `HardwareSerial(2)` sin remapeo explícito. |
-| 17 | TX2 (por defecto) | UART TX | Transmisión serie audio | DYPlayer | `HardwareSerial(2)` sin remapeo explícito. |
+| 16 | `_DYPLAYER_RX_PIN` / RX2 | UART RX | Recepción serie audio | DYPlayer TX | `HwSerial.begin(9600, SERIAL_8N1, 16, 17)`. |
+| 17 | `_DYPLAYER_TX_PIN` / TX2 | UART TX | Transmisión serie audio | DYPlayer RX | `HwSerial.begin(9600, SERIAL_8N1, 16, 17)`. |
 | 18 | `scl=D18` | SPI CLK (SW) | Reloj SPI software display | ST7565 NHD C12864 | U8g2 4W SW SPI. |
 | 19 | `rse=D19` | SPI RST (SW) | Reset display | ST7565 NHD C12864 | U8g2 4W SW SPI. |
 | 21 | `rs=D21` | SPI DC/RS (SW) | Data/Command display | ST7565 NHD C12864 | U8g2 4W SW SPI. |
 | 23 | `si=D23` | SPI MOSI/DATA (SW) | Datos SPI software display | ST7565 NHD C12864 | U8g2 4W SW SPI. |
-| 26 | SDA WireI2C_B / `D26` | I2C SDA | Bus I2C B - datos | DS3231 RTC | `WireI2C_B.begin(26, 27, 400000)`. |
-| 27 | SCL WireI2C_B / `D27` | I2C SCL | Bus I2C B - reloj | DS3231 RTC | `WireI2C_B.begin(26, 27, 400000)`. |
+| 26 | SDA WireI2C_B / `D26` | I2C SDA | Bus I2C B - datos | DS3231 RTC, EEPROM AT24C32 | `WireI2C_B.begin(26, 27, 100000)`. |
+| 27 | SCL WireI2C_B / `D27` | I2C SCL | Bus I2C B - reloj | DS3231 RTC, EEPROM AT24C32 | `WireI2C_B.begin(26, 27, 100000)`. |
 | 32 | `buttonMenuPlus` / `D32` | Entrada digital | Botón más | Pulsador | `ezButton(32)`. |
 | 33 | `buttonMenuSpeech` / `D33` | Entrada digital | Botón voz/reporte | Pulsador | `ezButton(33)`. |
+| 35 | — / `D35` | Entrada digital (solo entrada) | Indicador de reproducción | DYPlayer BUSY | Cableado, aún no leído por el código. |
 
 ## 4. Detalle por bus/interfaz
 
 ### 4.1 I2C Bus A — Sensores (Wire)
 
-Configuración en código: `Wire.begin(_SDA, _SCL);` con `_SDA=15`, `_SCL=4`.
+Configuración en código: `Wire.begin(_SDA, _SCL, 100000);` con `_SDA=15`, `_SCL=4`, 100 kHz (el AM2320 admite como máximo 100 kHz).
 
 | Dispositivo | Dirección I2C | SDA | SCL | Alimentación (típica) | Referencia código |
 |---|---:|---:|---:|---|---|
 | MPU6050 | `0x68` | GPIO15 | GPIO4 | 3.3V | `CorMPU6050.h`: `_MPU6050_I2C_ADDRESS 0x68`; `mpu.begin(..., &Wire, 0)` |
-| BMP280 | `0x76` | GPIO15 | GPIO4 | 3.3V | `CorMeteorology.h`: `_BMP_I2C_ADDRESS 0x76` |
-| AM2320 | `0x5C` (por defecto librería) | GPIO15 | GPIO4 | 3.3V | `CorMeteorology.h`: `#include <AM2320.h>`; usa bus Wire por defecto |
+| BMP280 | `0x76` (respaldo `0x77`) | GPIO15 | GPIO4 | 3.3V | `CorMeteorology.h`: `_BMP_I2C_ADDRESS 0x76`, `_BMP_I2C_ADDRESS_ALT 0x77` |
+| AM2320 | `0x5C` | GPIO15 | GPIO4 | 3.3V | `lib/AM2320`; `th(&Wire)`; lectura cada 2 s como mínimo (`_AM2320_MIN_INTERVAL_MS`) |
 
 **Notas:**
 - Verificar resistencias pull-up en SDA/SCL (muchos módulos las incluyen; evitar duplicarlas en exceso).
 - Todos los dispositivos del bus A comparten SDA/SCL y GND común con el ESP32.
+- El AM2320 duerme entre lecturas, por lo que puede no aparecer en el escaneo I2C del arranque.
 
 ### 4.2 I2C Bus B — RTC (Wire1)
 
-Configuración en código: `WireI2C_B.begin(26, 27, 400000);` con SDA=D26, SCL=D27, 400 kHz.
+Configuración en código: `WireI2C_B.begin(26, 27, 100000);` con SDA=D26, SCL=D27, 100 kHz.
 
 | Dispositivo | Dirección I2C | SDA | SCL | Alimentación (típica) | Referencia código |
 |---|---:|---:|---:|---|---|
 | DS3231 | `0x68` (por defecto RTClib) | GPIO26 | GPIO27 | 3.3V/5V según módulo; adaptar niveles | `main.cpp`: `_Clock.begin(&WireI2C_B)` |
+| AT24C32 (EEPROM del módulo RTC) | `0x57` | GPIO26 | GPIO27 | Compartida con el DS3231 | `CorDS3231.cpp`: `uEEPROMLib eeprom(0x57)` |
 
 **Nota:** El DS3231 suele tener dirección `0x68`, igual que el MPU6050; por eso se separan en buses I2C distintos.
 
@@ -104,21 +107,29 @@ Configuración en código:
 
 ```cpp
 #define _HW_SERIAL 2
+#define _DYPLAYER_RX_PIN 16
+#define _DYPLAYER_TX_PIN 17
 HardwareSerial HwSerial(_HW_SERIAL);
 player = DY::Player(&HwSerial);
-player.begin();
+HwSerial.begin(9600, SERIAL_8N1, _DYPLAYER_RX_PIN, _DYPLAYER_TX_PIN);
+player.begin(); // conserva los pines ya asignados a la UART
 player.setVolume(30);
 ```
 
 | Señal DYPlayer | ESP32 | Notas |
 |---|---|---|
-| TX del módulo | GPIO16 (RX2, por defecto) | ESP32 recibe audio/estado. No remapeado en código. |
-| RX del módulo | GPIO17 (TX2, por defecto) | ESP32 transmite comandos. No remapeado en código. |
+| TX del módulo | GPIO16 (RX2) | ESP32 recibe el estado. Fijado en código. |
+| RX del módulo | GPIO17 (TX2) | ESP32 transmite comandos. Fijado en código. |
+| BUSY | GPIO35 | Indica reproducción en curso. Cableado, aún no usado en código. |
 | VCC | 5V/3.3V según módulo | Validar requisito del módulo DY-SV5W/DY-SV8F. |
 | GND | GND | Referencia común. |
 | SPK+/SPK- | Altavoz | Salida de audio del módulo, no va al ESP32. |
 
 **Advertencia:** Si el módulo DYPlayer opera a 5V en UART, usar adecuación de nivel lógico en RX del módulo o confirmar tolerancia.
+
+**Importante:** no quitar el `HwSerial.begin(...)` con pines explícitos. En el core Arduino-ESP32 3.x, UART2 usa por defecto RX=GPIO4 y TX=GPIO25; GPIO4 es el SCL del bus I2C A, así que sin remapeo la UART y el I2C chocan y el DYPlayer no recibe comandos.
+
+Al arrancar se imprime `DYPlayer estado: N` por el monitor serie: `-1` = sin respuesta (revisar cableado, GND y switches CON1-CON3 en modo UART), `0` = detenido, `1` = reproduciendo, `2` = en pausa.
 
 ### 4.5 Entradas digitales — Botones
 
@@ -183,9 +194,10 @@ Configuración en código: `ezButton` con debounce de 50 ms.
                                     | GPIO19  ---> RSE/RST        |----RST->| VCC, GND             |
                                     |                             |         +----------------------+
                                     |                             |
-                                    |      UART2 (por defecto)    |         +----------------------+
+                                    |      UART2 (GPIO16/17)      |         +----------------------+
                                     | GPIO16  <--- RX2            |<---TX---| DYPlayer audio       |
                                     | GPIO17  ---> TX2            |----RX-->| módulo reproductor   |
+                                    | GPIO35  <--- BUSY           |<--BUSY--|                      |
                                     |                             |         | SPK+/- -> Altavoz    |
                                     +-----------------------------+         +----------------------+
 ```
@@ -226,9 +238,9 @@ DYPlayer: ESP32 RX2(GPIO16) <-> DY TX, ESP32 TX2(GPIO17) <-> DY RX
 ## 7. Observaciones y pendientes de validación
 
 1. **GPIO12 (strapping):** usado como `buttonMenuConfigure`. Validar que no altere el voltaje de boot (MTDI). Si hay problemas de arranque, mover a otro GPIO.
-2. **DYPlayer UART por defecto:** `HardwareSerial(2)` se inicializa sin `begin(baud, config, rx, tx)` explícito. Confirmar en hardware que los pines RX2/TX2 del DevKit coinciden con GPIO16/GPIO17.
+2. **DYPlayer UART:** los pines se fijan explícitamente en GPIO16/GPIO17 porque el core 3.x cambió los valores por defecto de UART2 a GPIO4/GPIO25 (GPIO4 choca con el SCL del bus I2C A).
 3. **Niveles lógicos:** ESP32 es 3.3V. Confirmar si display ST7565, DYPlayer y DS3231 están alimentados/adaptados a 3.3V o si requieren conversión de nivel.
 4. **Pull-ups I2C:** verificar resistencias pull-up externas/integradas en ambos buses, especialmente con cableado largo en vehículo.
-5. **Definiciones no usadas:** `CorU8G2.h` define `_SDA 32` y `_SCL 35`, pero el display actual usa SPI software y el bus I2C activo se define en `main.cpp` como GPIO15/GPIO4. Limpiar o documentar estas macros para evitar confusión.
+5. **EEPROM del RTC en el bus equivocado:** `uEEPROMLib` usa siempre el bus `Wire` (A), pero la EEPROM `0x57` está en el bus B junto al DS3231. Por eso `setEEPROM`/`getEEPROM` no funcionan todavía.
 6. **Alimentación y masa:** no definida en código. Asegurar GND común entre ESP32, sensores, display, DYPlayer y fuente del vehículo (con regulación adecuada).
 7. **Pines de contraste/backlight del ST7565:** no controlados por GPIO en el código; dependen del módulo físico.
