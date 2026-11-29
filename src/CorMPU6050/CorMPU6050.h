@@ -55,11 +55,12 @@ public:
   bool _isConfig = false;
   void addAlertLimit(int16_t value);
   void selectNextAttribute();
+   int alertPitch = 35; // Default value
+  int alertRoll = 30;  // Default value
 
 private:
   Adafruit_MPU6050 mpu;
-  int alertPitch = 35; // Default value
-  int alertRoll = 30;  // Default value
+ 
   void read(void);
 };
 

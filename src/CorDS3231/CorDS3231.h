@@ -47,6 +47,9 @@ public:
   void selectNextAttribute();
   int _attrSelected;
   bool _isConfig=false;
+  //eeprom
+  bool setEEPROM(int address,int value);
+  int getEEPROM(int address);
 };
 
 #endif
