@@ -37,6 +37,7 @@ private:
     AM2320 th;
     MeteoData_t previousData;
     unsigned long _lastThRead = 0;
+    bool _thOk = false;
     void dataSetZero(void);
 
 public:

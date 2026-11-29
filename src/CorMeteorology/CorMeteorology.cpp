@@ -57,14 +57,17 @@ void CorMeteorology::read(void)
         {
         case 2:
             Serial.println(F(" CRC failed"));
+            _thOk = false;
             break;
         case 1:
             Serial.println(F(" Sensor offline"));
+            _thOk = false;
             break;
         case 0:
             // GOOD!!!
             data.humidity = th.Humidity;
             data.temperature = th.cTemp;
+            _thOk = true;
             break;
         }
     }
@@ -94,5 +97,10 @@ void CorMeteorology::show(void)
     oled.displayCenterText(oled.lcdData.xPos75, oled.lcdData.yPos50 - 6, String(data.humidity, 1).c_str());
     oled.displayCenterText(oled.lcdData.xPos25, oled.lcdData.yPos100 - 6, String(data.pressure, 0).c_str());
     oled.displayCenterText(oled.lcdData.xPos75, oled.lcdData.yPos100 - 6, String(data.altitude, 0).c_str()); // default: 1013.25
+    if (!_thOk)
+    {
+        oled.u8g2.setFont(u8g2_font_5x7_tf);
+        oled.u8g2.drawStr(0, 8, "!");
+    }
     oled.u8g2.sendBuffer();
 }

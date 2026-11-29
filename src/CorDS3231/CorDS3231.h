@@ -24,6 +24,7 @@ class CorDS3231
 private:
   
   RTC_DS3231 rtc;
+  TwoWire *_wire = nullptr;
   DateTime _lastNow;
   float _actualTemperature;
   float _previousTemperature;

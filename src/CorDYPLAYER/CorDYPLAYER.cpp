@@ -99,18 +99,12 @@ void CorDYPLAYER::sendToDYPLAYER(int numberOfWords)
 {
     char names[5][3];
     char *sounds[5];
-    unsigned long start = millis();
-    while (player.checkPlayState() == DY::PlayState::Playing)
-    {
-        if (millis() - start > 5000)
-            return;
-        delay(50);
-    }
+    if (player.checkPlayState() == DY::PlayState::Playing)
+        return;
     for (int i = 0; i < numberOfWords; i++)
     {
         strlcpy(names[i], voicesBuffer[i].c_str(), sizeof(names[i]));
         sounds[i] = names[i];
     }
     player.combinationPlay(sounds, numberOfWords);
-    delay(100);
 }

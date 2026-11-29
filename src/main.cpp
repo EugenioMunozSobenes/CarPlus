@@ -284,20 +284,58 @@ void readSensors()
 }
 void checkAlertStatus()
 {
-   if ((millis() - _LAST_TIME_MILLIS_ALERT) > _SENSOR_SCAN_DELAY * 30) /*Sensor reading interval, non blocking delay*/
+   static unsigned long lastPitchAlert = 0;
+   static unsigned long lastRollAlert = 0;
+   static bool speakPitchNext = true;
+   const unsigned long alertCooldown = _SENSOR_SCAN_DELAY * 60; // ~12s por tipo
+
+   if ((millis() - _LAST_TIME_MILLIS_ALERT) > _SENSOR_SCAN_DELAY * 30)
    {
-      // inclinometer
-      if (_Inclinometer.checkAlertPitch())
+      bool pitchAlert = _Inclinometer.checkAlertPitch();
+      bool rollAlert = _Inclinometer.checkAlertRoll();
+      unsigned long now = millis();
+
+      if (pitchAlert && rollAlert)
+      {
+         if (speakPitchNext && (now - lastPitchAlert > alertCooldown))
+         {
+            _player.sayThePitchInclination(_Inclinometer.mpuData.ang_y);
+            lastPitchAlert = now;
+            speakPitchNext = false;
+         }
+         else if (!speakPitchNext && (now - lastRollAlert > alertCooldown))
+         {
+            _player.sayTheRollInclination(_Inclinometer.mpuData.ang_x);
+            lastRollAlert = now;
+            speakPitchNext = true;
+         }
+         else if (now - lastPitchAlert > alertCooldown)
+         {
+            _player.sayThePitchInclination(_Inclinometer.mpuData.ang_y);
+            lastPitchAlert = now;
+            speakPitchNext = false;
+         }
+         else if (now - lastRollAlert > alertCooldown)
+         {
+            _player.sayTheRollInclination(_Inclinometer.mpuData.ang_x);
+            lastRollAlert = now;
+            speakPitchNext = true;
+         }
+      }
+      else if (pitchAlert && (now - lastPitchAlert > alertCooldown))
       {
          _player.sayThePitchInclination(_Inclinometer.mpuData.ang_y);
+         lastPitchAlert = now;
+         speakPitchNext = false;
       }
-      if (_Inclinometer.checkAlertRoll())
+      else if (rollAlert && (now - lastRollAlert > alertCooldown))
       {
          _player.sayTheRollInclination(_Inclinometer.mpuData.ang_x);
+         lastRollAlert = now;
+         speakPitchNext = true;
       }
 
-      // temperature
-      _LAST_TIME_MILLIS_ALERT = millis();
+      _LAST_TIME_MILLIS_ALERT = now;
    }
 }
 

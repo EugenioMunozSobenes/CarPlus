@@ -241,6 +241,6 @@ DYPlayer: ESP32 RX2(GPIO16) <-> DY TX, ESP32 TX2(GPIO17) <-> DY RX
 2. **DYPlayer UART:** los pines se fijan explícitamente en GPIO16/GPIO17 porque el core 3.x cambió los valores por defecto de UART2 a GPIO4/GPIO25 (GPIO4 choca con el SCL del bus I2C A).
 3. **Niveles lógicos:** ESP32 es 3.3V. Confirmar si display ST7565, DYPlayer y DS3231 están alimentados/adaptados a 3.3V o si requieren conversión de nivel.
 4. **Pull-ups I2C:** verificar resistencias pull-up externas/integradas en ambos buses, especialmente con cableado largo en vehículo.
-5. **EEPROM del RTC en el bus equivocado:** `uEEPROMLib` usa siempre el bus `Wire` (A), pero la EEPROM `0x57` está en el bus B junto al DS3231. Por eso `setEEPROM`/`getEEPROM` no funcionan todavía.
+5. **EEPROM AT24C32:** la EEPROM `0x57` está en el bus B junto al DS3231. `CorDS3231` ahora accede a ella usando `WireI2C_B`; los umbrales de alerta de inclinación se guardan en NVS (`Preferences`) del ESP32.
 6. **Alimentación y masa:** no definida en código. Asegurar GND común entre ESP32, sensores, display, DYPlayer y fuente del vehículo (con regulación adecuada).
 7. **Pines de contraste/backlight del ST7565:** no controlados por GPIO en el código; dependen del módulo físico.

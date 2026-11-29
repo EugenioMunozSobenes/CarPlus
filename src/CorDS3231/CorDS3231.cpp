@@ -12,9 +12,6 @@
 #include "CorDS3231.h"
 #include "CorU8G2/CorU8G2.h"
 #include "RTClib.h"
-#include "uEEPROMLib.h"
-
-uEEPROMLib eeprom(0x57);
 
 CorDS3231::CorDS3231(CorU8G2 *pantalla) : oled(*pantalla)
 {
@@ -22,6 +19,7 @@ CorDS3231::CorDS3231(CorU8G2 *pantalla) : oled(*pantalla)
 }
 bool CorDS3231::begin(TwoWire *wireInstance)
 {
+    _wire = wireInstance;
     return rtc.begin(wireInstance);
 }
 void CorDS3231::welcome(void)
@@ -199,9 +197,28 @@ void CorDS3231::selectNextAttribute()
 }
 bool CorDS3231::setEEPROM(int address, int value)
 {
-    return eeprom.eeprom_write(address, (unsigned char)value);
+    if (!_wire)
+        return false;
+    _wire->beginTransmission(0x57);
+    _wire->write((int)(address >> 8));
+    _wire->write((int)(address & 0xFF));
+    _wire->write((uint8_t)value);
+    if (_wire->endTransmission() != 0)
+        return false;
+    delay(5); // AT24C32 write cycle
+    return true;
 }
 int CorDS3231::getEEPROM(int address)
 {
-    return (int)eeprom.eeprom_read((unsigned int)address);
+    if (!_wire)
+        return -1;
+    _wire->beginTransmission(0x57);
+    _wire->write((int)(address >> 8));
+    _wire->write((int)(address & 0xFF));
+    if (_wire->endTransmission() != 0)
+        return -1;
+    uint8_t bytes = _wire->requestFrom((uint8_t)0x57, (uint8_t)1);
+    if (bytes != 1)
+        return -1;
+    return (int)_wire->read();
 }
