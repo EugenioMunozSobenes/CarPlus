@@ -67,6 +67,11 @@ void CorMPU6050::showFlightForm(void)
   oled.u8g2.setFont(u8g2_font_6x10_tf);
   oled.u8g2.drawStr(0, oled.lcdData.yPos50 - 2, (String(alertPitch) + "\xB0").c_str());
   oled.u8g2.drawStr(0, oled.lcdData.yPos100, (String(alertRoll) + "\xB0").c_str());
+  if (_isConfig)
+  {
+    int selY = (_attrSelected == 0) ? oled.lcdData.yPos100 : oled.lcdData.yPos50 - 2;
+    oled.u8g2.drawFrame(0, selY - 10, 26, 12);
+  }
 
   // DATA
   float longHorizont = _RADIO_ROLL + 2;
@@ -103,6 +108,11 @@ void CorMPU6050::showCarForm(void)
   oled.u8g2.setFont(u8g2_font_6x10_tf);
   oled.u8g2.drawStr(oled.lcdData.xPos75, oled.lcdData.yPos100, (String(alertPitch) + "\xB0").c_str());
   oled.u8g2.drawStr(oled.lcdData.xPos25, oled.lcdData.yPos100, (String(alertRoll) + "\xB0").c_str());
+  if (_isConfig)
+  {
+    int selX = (_attrSelected == 0) ? oled.lcdData.xPos25 : oled.lcdData.xPos75;
+    oled.u8g2.drawFrame(selX - 2, oled.lcdData.yPos100 - 10, 26, 12);
+  }
 
   // Show data
   oled.u8g2.setFont(u8g2_font_logisoso24_tf);
@@ -153,16 +163,14 @@ void CorMPU6050::addAlertLimit(int16_t value)
 {
   if (_attrSelected == 0)
   {
-    if (value > 0 && alertRoll < 45)
-      alertRoll += value;
-    else if (value < 0 && alertRoll > 5)
-      alertRoll += value;
+    int next = alertRoll + value;
+    if (next >= 5 && next <= 45)
+      alertRoll = next;
   }
   else
   {
-    if (value > 0 && alertRoll < 45)
-      alertPitch += value;
-    else if (value < 0 && alertRoll > 5)
-      alertPitch += value;
+    int next = alertPitch + value;
+    if (next >= 5 && next <= 45)
+      alertPitch = next;
   }
 }

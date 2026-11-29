@@ -199,11 +199,9 @@ void CorDS3231::selectNextAttribute()
 }
 bool CorDS3231::setEEPROM(int address, int value)
 {
-    return !eeprom.eeprom_write(address, value) ? false : true;
+    return eeprom.eeprom_write(address, (unsigned char)value);
 }
 int CorDS3231::getEEPROM(int address)
 {
-    int ret;
-    eeprom.eeprom_read(address, &ret);
-    return ret;
+    return (int)eeprom.eeprom_read((unsigned int)address);
 }

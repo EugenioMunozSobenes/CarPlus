@@ -12,6 +12,7 @@
 #include <SPI.h>
 #include <Wire.h>
 #include <ezButton.h>
+#include <Preferences.h>
 #include "CorU8G2/CorU8G2.h"
 #include "CorMPU6050/CorMPU6050.h"
 #include "CorDS3231/CorDS3231.h"
@@ -56,6 +57,7 @@ unsigned long _SENSOR_SCAN_DELAY = 200;
 unsigned long _LAST_TIME_MILLIS = 0;
 unsigned long _LAST_TIME_MILLIS_ALERT = 0;
 TwoWire WireI2C_B = TwoWire(1);
+Preferences _prefs;
 
 void startMessage()
 {
@@ -115,6 +117,14 @@ void setup(void)
    _Clock.begin(&WireI2C_B);
    _Metoro.begin();
    _player.begin();
+
+   _prefs.begin("carplus", false);
+   int savedRoll = _prefs.getInt("alertRoll", _Inclinometer.alertRoll);
+   int savedPitch = _prefs.getInt("alertPitch", _Inclinometer.alertPitch);
+   if (savedRoll >= 5 && savedRoll <= 45 && savedPitch >= 5 && savedPitch <= 45)
+   {
+      _Inclinometer.setAlerts(savedRoll, savedPitch);
+   }
 
 
 
@@ -180,12 +190,14 @@ void buttonRutine(ezButton &button)
          if (activeConfig == false)
          {
             _Clock._isConfig = true;
+            _Inclinometer._isConfig = true;
             activeConfig = true;
             digitalWrite(_RED_LED, 1);
          }
          else
          {
             _Clock._isConfig = false;
+            _Inclinometer._isConfig = false;
             activeConfig = false;
             digitalWrite(_RED_LED, 0);
          }
@@ -223,14 +235,14 @@ void buttonRutine(ezButton &button)
             if (&button == &buttonMenuMinus)
             {
                _Inclinometer.addAlertLimit(-1);
-              // _Clock.setEEPROM(0,_Inclinometer.alertRoll);
-                //  Serial.println(_Inclinometer.alertRoll);
-                  //Serial.println((int)_Clock.getEEPROM(0));
+               _prefs.putInt("alertRoll", _Inclinometer.alertRoll);
+               _prefs.putInt("alertPitch", _Inclinometer.alertPitch);
             }
             if (&button == &buttonMenuPlus)
             {
                _Inclinometer.addAlertLimit(1);
-               _Clock.setEEPROM(0,_Inclinometer.alertRoll);
+               _prefs.putInt("alertRoll", _Inclinometer.alertRoll);
+               _prefs.putInt("alertPitch", _Inclinometer.alertPitch);
             }
          }
          // Ajust clock
