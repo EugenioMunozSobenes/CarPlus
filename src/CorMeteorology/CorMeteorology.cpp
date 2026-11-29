@@ -22,7 +22,12 @@ CorMeteorology::CorMeteorology(CorU8G2 *pantalla) : oled(*pantalla), th(&Wire)
 }
 void CorMeteorology::begin(void)
 {
-    bmp.begin(_BMP_I2C_ADDRESS);
+    if (!bmp.begin(_BMP_I2C_ADDRESS))
+    {
+        Serial.println(F("BMP280 no responde en 0x76, probando 0x77..."));
+        if (!bmp.begin(_BMP_I2C_ADDRESS_ALT))
+            Serial.println(F("BMP280 no encontrado en el bus Wire"));
+    }
     bmp.setSampling(Adafruit_BMP280::MODE_NORMAL,     /* Mode of operation */
                     Adafruit_BMP280::SAMPLING_X2,     /* Temp. oversampling */
                     Adafruit_BMP280::SAMPLING_X16,    /* Presion oversampling */
@@ -43,27 +48,28 @@ void CorMeteorology::readAndShow(void)
 }
 void CorMeteorology::read(void)
 {
-    switch (th.Read())
+    // The AM2320 must not be read more often than every 2 s (datasheet);
+    // between reads the last good values are kept.
+    if (_lastThRead == 0 || millis() - _lastThRead >= _AM2320_MIN_INTERVAL_MS)
     {
-    case 2:
-        data.humidity = -2;
-        data.temperature = th.cTemp;
-        Serial.println(F(" CRC failed"));
-        break;
-    case 1:
-        data.humidity = -1;
-        data.temperature = th.cTemp;
-        Serial.println(F(" Sensor offline"));
-        break;
-    case 0:
-
-        // GOOD!!!
-        data.humidity = th.Humidity;
-        data.temperature = th.cTemp;
-        break;
+        _lastThRead = millis();
+        switch (th.Read())
+        {
+        case 2:
+            Serial.println(F(" CRC failed"));
+            break;
+        case 1:
+            Serial.println(F(" Sensor offline"));
+            break;
+        case 0:
+            // GOOD!!!
+            data.humidity = th.Humidity;
+            data.temperature = th.cTemp;
+            break;
+        }
     }
     data.altitude = bmp.readAltitude(1021);
-    data.pressure = bmp.readPressure();
+    data.pressure = bmp.readPressure() / 100.0F; // Pa -> hPa
 }
 void CorMeteorology::dataSetZero(void)
 {

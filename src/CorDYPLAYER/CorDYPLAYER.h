@@ -17,7 +17,9 @@
 #include <DYPlayerArduino.h>
 
 
-#define _HW_SERIAL 2 /* Serial2 */
+#define _HW_SERIAL 2       /* Serial2 */
+#define _DYPLAYER_RX_PIN 16 /* RX2 (D16) <- TX DYPlayer */
+#define _DYPLAYER_TX_PIN 17 /* TX2 (D17) -> RX DYPlayer */
 
 #define _VOICE_GRADES "71"
 #define _VOICE_ROLL_INCLINATOR "72"
@@ -32,6 +34,7 @@ private:
   String voicesBuffer[5];
   // HardwareSerial HwSerial;
   DY::Player player;
+  String twoDigits(float value);
 
 public:
   CorDYPLAYER(void);
