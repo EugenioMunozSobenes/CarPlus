@@ -72,6 +72,19 @@ void CorDYPLAYER::sayThePitchInclination(float angle)
     voicesBuffer[i++] = _VOICE_GRADES; // grados
     sendToDYPLAYER(i);
 }
+void CorDYPLAYER::sayInclinometerReport(float roll, float pitch)
+{
+    sayTheRollInclination(roll);
+    unsigned long start = millis();
+    while (player.checkPlayState() == DY::PlayState::Playing)
+    {
+        if (millis() - start > 5000)
+            break;
+        delay(50);
+    }
+    delay(150);
+    sayThePitchInclination(pitch);
+}
 void CorDYPLAYER::sayTheCurrentTime(uint8_t hour, uint8_t minute)
 {
     int i = 0;

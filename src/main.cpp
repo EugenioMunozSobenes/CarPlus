@@ -160,13 +160,11 @@ void sayReport()
       break;
    case 3:
       _Inclinometer.readAndShowCarForm();
-      _player.sayTheRollInclination(_Inclinometer.mpuData.ang_x);
-      _player.sayThePitchInclination(_Inclinometer.mpuData.ang_y);
+      _player.sayInclinometerReport(_Inclinometer.mpuData.ang_x, _Inclinometer.mpuData.ang_y);
       break;
    case 4:
       _Inclinometer.readAndShowFlightForm();
-      _player.sayTheRollInclination(_Inclinometer.mpuData.ang_x);
-      _player.sayThePitchInclination(_Inclinometer.mpuData.ang_y);
+      _player.sayInclinometerReport(_Inclinometer.mpuData.ang_x, _Inclinometer.mpuData.ang_y);
    }
    // Serial.println(activeFunction);
 }

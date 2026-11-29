@@ -42,6 +42,7 @@ public:
   void sayWelcome(void);
   void sayTheRollInclination(float angle);
   void sayThePitchInclination(float angle);
+  void sayInclinometerReport(float roll, float pitch);
   void sayTheCurrentTime(uint8_t hour, uint8_t minute);
   void sayTheTemperature(float temperature);
   void sayTheHumidity(float humedity);
